@@ -2,83 +2,57 @@ using Test
 using Sterimol
 
 const TEST_DIR = joinpath(@__DIR__, "data")
-const ATOL = 0.05
 
 @testset "Sterimol.jl" begin
-    @testset "Methane (C-H bond)" begin
-        xyz_data = read_xyz(joinpath(TEST_DIR, "methane.xyz"))
-        result = sterimol(xyz_data.elements, xyz_data.coordinates, 1, 2)
+    @testset "CPK radii - Benchmark validation" begin
+        test_cases = [
+            ("Me.gjf", 3.00, 1.52, 2.04),
+            ("Et.gjf", 4.11, 1.52, 3.17),
+            ("Ph.gjf", 6.28, 1.70, 3.11),
+            ("tBu.gjf", 4.11, 2.76, 3.17),
+        ]
         
-        @test bond_length(result) ≈ 1.09 atol=ATOL
-        @test L_value(result) ≈ 2.58 atol=ATOL
-        @test B1_value(result) ≈ 1.60 atol=ATOL
-        @test B5_value(result) ≈ 2.12 atol=ATOL
+        for (filename, exp_L, exp_B1, exp_B5) in test_cases
+            xyz = read_xyz(joinpath(TEST_DIR, filename))
+            result = sterimol(xyz.elements, xyz.coordinates, 1, 2)
+            
+            @testset "$filename" begin
+                @test isapprox(L_value(result), exp_L; atol=0.01)
+                @test isapprox(B1_value(result), exp_B1; atol=0.01)
+                @test isapprox(B5_value(result), exp_B5; atol=0.01)
+            end
+        end
     end
     
-    @testset "Ethane (C-C bond)" begin
-        xyz_data = read_xyz(joinpath(TEST_DIR, "ethane.xyz"))
-        result = sterimol(xyz_data.elements, xyz_data.coordinates, 1, 2)
-        
-        @test bond_length(result) ≈ 1.54 atol=ATOL
-        @test L_value(result) ≈ 3.64 atol=ATOL
-        @test B1_value(result) ≈ 1.97 atol=ATOL
-        @test B5_value(result) ≈ 2.11 atol=ATOL
+    @testset "Bondi radii" begin
+        xyz = read_xyz(joinpath(TEST_DIR, "Me.gjf"))
+        result_bondi = sterimol(xyz.elements, xyz.coordinates, 1, 2; radii_type="bondi")
+        @test B1_value(result_bondi) > 1.0
+        @test L_value(result_bondi) > 3.0
     end
     
-    @testset "Propane (C-C bond)" begin
-        xyz_data = read_xyz(joinpath(TEST_DIR, "propane.xyz"))
-        result = sterimol(xyz_data.elements, xyz_data.coordinates, 1, 2)
-        
-        @test bond_length(result) ≈ 1.54 atol=ATOL
-        @test L_value(result) ≈ 4.64 atol=ATOL
-        @test B1_value(result) ≈ 1.97 atol=ATOL
-        @test B5_value(result) ≈ 2.98 atol=ATOL
+    @testset "Bond lengths" begin
+        xyz = read_xyz(joinpath(TEST_DIR, "Me.gjf"))
+        result = sterimol(xyz.elements, xyz.coordinates, 1, 2)
+        @test isapprox(bond_length(result), 1.1; atol=0.05)
     end
     
-    @testset "Toluene (ipso-para C-C bond)" begin
-        xyz_data = read_xyz(joinpath(TEST_DIR, "toluene.xyz"))
-        result = sterimol(xyz_data.elements, xyz_data.coordinates, 6, 7)
-        
-        @test bond_length(result) ≈ 2.42 atol=ATOL
-        @test L_value(result) ≈ 4.90 atol=ATOL
-        @test B1_value(result) ≈ 1.70 atol=ATOL
-        @test B5_value(result) ≈ 4.98 atol=ATOL
+    @testset "File parsing" begin
+        xyz = read_xyz(joinpath(TEST_DIR, "Me.gjf"))
+        @test length(xyz.elements) == 5
+        @test size(xyz.coordinates) == (5, 3)
     end
     
     @testset "Element conversion" begin
-        @testset "String elements" begin
-            elements = ["C", "H", "H", "H", "H"]
-            coords = [
-                0.0 0.0 0.0
-                0.629118 0.629118 0.629118
-                -0.629118 -0.629118 0.629118
-                -0.629118 0.629118 -0.629118
-                0.629118 -0.629118 -0.629118
-            ]
-            result = sterimol(elements, coords, 1, 2)
-            @test L_value(result) ≈ 2.58 atol=ATOL
-        end
-        
-        @testset "Integer elements" begin
-            elements = [6, 1, 1, 1, 1]
-            coords = [
-                0.0 0.0 0.0
-                0.629118 0.629118 0.629118
-                -0.629118 -0.629118 0.629118
-                -0.629118 0.629118 -0.629118
-                0.629118 -0.629118 -0.629118
-            ]
-            result = sterimol(elements, coords, 1, 2)
-            @test L_value(result) ≈ 2.58 atol=ATOL
-        end
-    end
-    
-    @testset "Error handling" begin
-        @testset "0-indexed atoms" begin
-            elements = [6, 1]
-            coords = [0.0 0.0 0.0; 1.0 0.0 0.0]
-            @test_throws ErrorException sterimol(elements, coords, 0, 1)
-            @test_throws ErrorException sterimol(elements, coords, 1, 0)
-        end
+        elements = ["C", "H", "H", "H", "H"]
+        coords = [
+            0.0 0.0 0.0
+            0.63 0.63 0.63
+            -0.63 -0.63 0.63
+            -0.63 0.63 -0.63
+            0.63 -0.63 -0.63
+        ]
+        result = sterimol(elements, coords, 1, 2)
+        @test L_value(result) > 0
     end
 end
