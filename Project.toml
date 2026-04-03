@@ -1,0 +1,16 @@
+name = "Sterimol"
+uuid = "d1e1d3e5-5a8e-4f2b-9c7a-8f3e2d1c5b7a"
+license = "MIT"
+version = "0.1.0"
+authors = ["Sterimol.jl contributors"]
+description = "Calculate Sterimol steric parameters for molecular substituents"
+julia = "1.10"
+
+[deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+
+[compat]
+LinearAlgebra = "1.12.0"
+Printf = "1.11.0"
+julia = "1.10"
